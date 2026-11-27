@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Enchanted Kitchen
+
+**A fantasy cooking game that turns everyday productivity into a magical adventure.**
+
+The Enchanted Kitchen is a cozy, interactive fantasy game where players explore an enchanted kitchen, discover magical recipes and brew potions using collectible ingredients.
+
+At its core, the project explores an interesting idea: what if completing everyday tasks could become part of a fantasy gaming experience?
+
+The game features Mochi, a magical companion designed around the idea of combining productivity assistance with game progression.
+
+## Overview
+
+Players enter a magical kitchen as an apprentice cook, where they can explore different stations, select recipes, collect ingredients and prepare magical potions.
+
+The project combines interactive gameplay with a productivity-focused concept, aiming to make everyday task management feel more engaging through quests, rewards and progression.
+
+## Features
+
+### Interactive Kitchen
+- Fantasy-themed kitchen environment.
+- Interactive navigation between different kitchen areas.
+- Game HUD displaying player level, experience and currency.
+
+### Cooking System
+- Interactive cooking station.
+- Recipe selection and recipe details.
+- Ingredient inventory.
+- Ingredient validation against recipe requirements.
+- Potion brewing mechanics.
+- Experience and coin rewards for successful brewing.
+
+### Mochi — Magical Companion
+- Floating assistant interface accessible throughout gameplay.
+- Dedicated Chat, Tasks, Today, Quests and Progress sections.
+- Interface designed to support future AI-powered productivity assistance.
+
+## Technology Stack
+
+| Technology | Usage |
+|---|---|
+| Next.js | Application framework |
+| React | Component-based UI |
+| TypeScript | Application logic and type safety |
+| Tailwind CSS | Styling and responsive layouts |
+| Supabase | Planned backend infrastructure |
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Shalineeeweeee/enchanted-kitchen.git
+```
+
+Navigate to the project directory:
+
+```bash
+cd enchanted-kitchen
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open your browser and visit:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
+```text
+enchanted-kitchen/
+│
+├── public/
+│   └── assets/
+│       └── kitchen/
+│
+├── src/
+│   ├── app/
+│   ├── components/
+│   │   ├── assistant/
+│   │   ├── cooking/
+│   │   └── game/
+│   ├── context/
+│   ├── data/
+│   └── lib/
+│
+├── package.json
+├── tsconfig.json
+└── README.md
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Project Information
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Project:** The Enchanted Kitchen  
+**Category:** Fantasy Gaming / Productivity  
+**Platform:** Web  
+**Development Status:** Active Development
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Author
 
-## Deploy on Vercel
+**Shalinee Mishra**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+GitHub: [@Shalineeeweeee](https://github.com/Shalineeeweeee)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+*Turn everyday progress into a magical adventure.* ✨
