@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import AssistantChat from "@/components/assistant/AssistantChat";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Props = {
   onClose: () => void;
@@ -29,7 +30,7 @@ type GameData = {
   unlockedRecipes: string[];
 };
 
-type Tab = "Chat" | "Tasks" | "Today" | "Quests" | "Progress";
+type Tab = "Chat" | "Tasks" | "Quests" | "Progress";
 
 const INITIAL_PROGRESS: GameProgress = {
   level: 1,
@@ -51,7 +52,7 @@ const REWARDS = {
 };
 
 export default function MochiPanel({ onClose }: Props) {
-  const [activeTab, setActiveTab] = useState<Tab>("Tasks");
+  const [activeTab, setActiveTab] = useState<Tab>("Chat");
 
   const [progress, setProgress] =
     useState<GameProgress>(INITIAL_PROGRESS);
@@ -70,9 +71,6 @@ export default function MochiPanel({ onClose }: Props) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [chatMessage, setChatMessage] = useState("");
-
-  // Fetch tasks and game progress.
   const loadData = useCallback(async () => {
     try {
       const [taskResponse, gameResponse] = await Promise.all([
@@ -88,11 +86,7 @@ export default function MochiPanel({ onClose }: Props) {
       }
 
       if (!gameResponse.ok) {
-        throw new Error(
-          gameData && "error" in gameData
-            ? String(gameData.error)
-            : "Couldn't load your game progress."
-        );
+        throw new Error("Couldn't load your game progress.");
       }
 
       setTasks(
@@ -115,16 +109,15 @@ export default function MochiPanel({ onClose }: Props) {
     }
   }, []);
 
-  // Initial load.
   useEffect(() => {
   const timer = window.setTimeout(() => {
     void loadData();
   }, 0);
 
   return () => window.clearTimeout(timer);
-}, [loadData]);
-  // Create a new task.
-  async function createTask(event: React.FormEvent<HTMLFormElement>) {
+  }, [loadData]);
+
+  async function createTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!title.trim() || saving) return;
@@ -159,16 +152,13 @@ export default function MochiPanel({ onClose }: Props) {
       setNotice("A new quest has been added! ✨");
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Couldn't create task."
+        error instanceof Error ? error.message : "Couldn't create task."
       );
     } finally {
       setSaving(false);
     }
   }
 
-  // Complete a task and receive rewards.
   async function completeTask(taskId: string) {
     if (saving) return;
 
@@ -186,9 +176,7 @@ export default function MochiPanel({ onClose }: Props) {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          result.error || "Couldn't complete this task."
-        );
+        throw new Error(result.error || "Couldn't complete this task.");
       }
 
       await loadData();
@@ -212,16 +200,13 @@ export default function MochiPanel({ onClose }: Props) {
       window.dispatchEvent(new Event("game-data-updated"));
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Couldn't complete task."
+        error instanceof Error ? error.message : "Couldn't complete task."
       );
     } finally {
       setSaving(false);
     }
   }
 
-  // Delete a task.
   async function deleteTask(taskId: string) {
     if (saving) return;
 
@@ -239,18 +224,14 @@ export default function MochiPanel({ onClose }: Props) {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          result.error || "Couldn't delete task."
-        );
+        throw new Error(result.error || "Couldn't delete task.");
       }
 
       await loadData();
       setNotice("Quest removed.");
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Couldn't delete task."
+        error instanceof Error ? error.message : "Couldn't delete task."
       );
     } finally {
       setSaving(false);
@@ -275,16 +256,10 @@ export default function MochiPanel({ onClose }: Props) {
 
   const xpInLevel = progress.xp % 100;
 
-  const tabs: Tab[] = [
-    "Chat",
-    "Tasks",
-    "Today",
-    "Quests",
-    "Progress",
-  ];
+  const tabs: Tab[] = ["Chat", "Tasks", "Quests", "Progress"];
 
   return (
-    <section className="fixed bottom-24 right-6 z-[190] flex max-h-[80vh] w-[min(420px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-amber-300/30 bg-[#1b1027] text-amber-50 shadow-[0_0_35px_rgba(160,100,255,0.25)]">
+    <section className="fixed bottom-24 right-6 z-[190] flex max-h-[80vh] w-[min(440px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-amber-300/30 bg-[#1b1027] text-amber-50 shadow-[0_0_35px_rgba(160,100,255,0.25)]">
 
       {/* HEADER */}
       <header className="flex items-center justify-between border-b border-amber-300/20 bg-purple-950/80 p-4">
@@ -307,14 +282,14 @@ export default function MochiPanel({ onClose }: Props) {
         </button>
       </header>
 
-      {/* TABS */}
-      <nav className="flex gap-1 overflow-x-auto border-b border-amber-300/20 bg-black/20 p-2">
+      {/* FOUR MAIN TABS */}
+      <nav className="grid grid-cols-4 gap-1 border-b border-amber-300/20 bg-black/20 p-2">
         {tabs.map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
-            className={`shrink-0 rounded-lg px-3 py-2 text-xs transition ${
+            className={`rounded-lg px-2 py-2 text-xs transition ${
               activeTab === tab
                 ? "bg-purple-700 text-amber-100"
                 : "text-white/50 hover:bg-white/10 hover:text-white"
@@ -353,59 +328,85 @@ export default function MochiPanel({ onClose }: Props) {
           <>
             {/* CHAT */}
             {activeTab === "Chat" && (
-              <div className="space-y-4">
-                <div className="rounded-xl border border-purple-300/20 bg-purple-950/60 p-4">
+              <div className="space-y-3">
+                <div className="rounded-xl border border-purple-300/20 bg-purple-950/60 p-3">
                   <p className="text-sm text-amber-100">
                     Nyaa! Welcome back! 🐈
                   </p>
-                  <p className="mt-2 text-xs leading-relaxed text-white/60">
-                    I&apos;m here to help you organise your quests and keep
-                    track of your progress. My AI conversation features
-                    are coming soon!
+                  <p className="mt-1 text-xs leading-relaxed text-white/60">
+                    Need help planning your day? I&apos;m here to help you
+                    organise your quests and keep your momentum going.
                   </p>
                 </div>
 
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-
-                    if (!chatMessage.trim()) return;
-
-                    setNotice("Mochi's AI chat is coming soon! 🐈");
-                    setChatMessage("");
-                  }}
-                  className="flex gap-2"
-                >
-                  <input
-                    value={chatMessage}
-                    onChange={(event) =>
-                      setChatMessage(event.target.value)
-                    }
-                    placeholder="Talk to Mochi..."
-                    className="min-w-0 flex-1 rounded-xl border border-purple-300/20 bg-purple-950/60 px-3 py-3 text-sm outline-none placeholder:text-white/35 focus:border-amber-300/50"
-                  />
-
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-purple-700 px-4 text-amber-100 hover:bg-purple-600"
-                  >
-                    ✦
-                  </button>
-                </form>
+                <AssistantChat />
               </div>
             )}
 
-            {/* TASKS */}
+            {/* TASKS + TODAY */}
             {activeTab === "Tasks" && (
-              <div className="space-y-4">
-                <h3 className="font-serif text-lg text-amber-100">
-                  Your Quests 📜
-                </h3>
+              <div className="space-y-5">
+                <div>
+                  <h3 className="font-serif text-lg text-amber-100">
+                    Your Quests 📜
+                  </h3>
+                  <p className="mt-1 text-xs text-white/45">
+                    Turn your real-life tasks into magical progress.
+                  </p>
+                </div>
 
+                {/* TODAY'S TASKS */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs uppercase tracking-wider text-amber-200">
+                      Today&apos;s quests ☀️
+                    </h4>
+                    <span className="text-xs text-white/40">
+                      {todayTasks.length} due today
+                    </span>
+                  </div>
+
+                  {todayTasks.length === 0 ? (
+                    <p className="rounded-xl bg-purple-950/50 p-3 text-center text-xs text-white/50">
+                      Nothing due today. Enjoy a little magic! ✨
+                    </p>
+                  ) : (
+                    todayTasks.map((task) => (
+                      <div
+                        key={task.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/15 bg-purple-950/50 p-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="break-words text-sm text-amber-100">
+                            {task.title}
+                          </p>
+                          <p className="mt-1 text-xs text-white/45">
+                            {task.difficulty} quest
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => void completeTask(task.id)}
+                          className="shrink-0 rounded-lg bg-purple-700 px-3 py-2 text-xs text-amber-100 hover:bg-purple-600 disabled:opacity-50"
+                        >
+                          Complete
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* CREATE TASK */}
                 <form
                   onSubmit={createTask}
                   className="space-y-3 rounded-xl border border-amber-300/20 bg-purple-950/50 p-3"
                 >
+                  <h4 className="text-sm font-semibold text-amber-100">
+                    Add a new quest ✨
+                  </h4>
+
                   <input
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
@@ -417,9 +418,7 @@ export default function MochiPanel({ onClose }: Props) {
 
                   <textarea
                     value={description}
-                    onChange={(event) =>
-                      setDescription(event.target.value)
-                    }
+                    onChange={(event) => setDescription(event.target.value)}
                     placeholder="Add a description (optional)"
                     rows={2}
                     className="w-full resize-none rounded-lg border border-purple-300/20 bg-black/30 p-3 text-sm outline-none placeholder:text-white/35 focus:border-amber-300/50"
@@ -457,9 +456,10 @@ export default function MochiPanel({ onClose }: Props) {
                   </button>
                 </form>
 
+                {/* ACTIVE TASKS */}
                 <div className="space-y-2">
                   <h4 className="text-xs uppercase tracking-wider text-white/45">
-                    Active quests · {activeTasks.length}
+                    All active quests · {activeTasks.length}
                   </h4>
 
                   {activeTasks.length === 0 && (
@@ -486,9 +486,9 @@ export default function MochiPanel({ onClose }: Props) {
                           )}
 
                           <p className="mt-2 text-xs text-purple-200">
-                            {task.difficulty.toUpperCase()} ·{" "}
-                            +{REWARDS[task.difficulty].xp} XP ·{" "}
-                            +{REWARDS[task.difficulty].coins} coins
+                            {task.difficulty.toUpperCase()} · +
+                            {REWARDS[task.difficulty].xp} XP · +
+                            {REWARDS[task.difficulty].coins} coins
                           </p>
 
                           {task.due_at && (
@@ -520,6 +520,7 @@ export default function MochiPanel({ onClose }: Props) {
                   ))}
                 </div>
 
+                {/* COMPLETED TASKS */}
                 {completedTasks.length > 0 && (
                   <div className="space-y-2">
                     <h4 className="text-xs uppercase tracking-wider text-white/45">
@@ -542,47 +543,7 @@ export default function MochiPanel({ onClose }: Props) {
               </div>
             )}
 
-            {/* TODAY */}
-            {activeTab === "Today" && (
-              <div className="space-y-4">
-                <h3 className="font-serif text-lg text-amber-100">
-                  Today&apos;s Quests ☀️
-                </h3>
-
-                {todayTasks.length === 0 ? (
-                  <p className="rounded-xl bg-purple-950/50 p-5 text-center text-sm text-white/50">
-                    Nothing due today. Enjoy a little magic! ✨
-                  </p>
-                ) : (
-                  todayTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/15 bg-purple-950/50 p-3"
-                    >
-                      <div>
-                        <p className="text-sm text-amber-100">
-                          {task.title}
-                        </p>
-                        <p className="mt-1 text-xs text-white/45">
-                          {task.difficulty} quest
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void completeTask(task.id)}
-                        className="rounded-lg bg-purple-700 px-3 py-2 text-xs text-amber-100 hover:bg-purple-600 disabled:opacity-50"
-                      >
-                        Complete
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            {/* QUESTS */}
+            {/* RECIPE MILESTONES */}
             {activeTab === "Quests" && (
               <div className="space-y-4">
                 <h3 className="font-serif text-lg text-amber-100">
@@ -629,7 +590,8 @@ export default function MochiPanel({ onClose }: Props) {
                             width: `${
                               Math.min(
                                 100,
-                                (progress.tasks_completed / milestone.count) * 100
+                                (progress.tasks_completed / milestone.count) *
+                                  100
                               )
                             }%`,
                           }}
