@@ -9,12 +9,12 @@ export default function MochiCompanion() {
 
   return (
     <div className="fixed bottom-6 right-6 z-[200]">
-
       {open && (
         <MochiPanel onClose={() => setOpen(false)} />
       )}
 
       <button
+        type="button"
         onClick={() => setOpen((current) => !current)}
         aria-label={open ? "Close Mochi" : "Open Mochi"}
         aria-expanded={open}

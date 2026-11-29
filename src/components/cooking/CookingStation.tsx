@@ -8,24 +8,37 @@ import IngredientShelf from "./IngredientShelf";
 import Cauldron from "./Cauldron";
 import RecipeDetails from "./RecipeDetails";
 
+type CraftResult = {
+  total_xp: number;
+  total_coins: number;
+  level: number;
+  inventory: Record<string, number>;
+  unlockedRecipes: string[];
+};
+
 type Props = {
   onClose: () => void;
+  inventory: Record<string, number>;
+  xp: number;
+  coins: number;
+  unlockedRecipes: string[];
+  completedTasks: number;
+  onCraft: (recipeId: string) => Promise<CraftResult>;
 };
 
-const initialInventory: Record<string, number> = {
-  moonflower: 6,
-  glowshroom: 7,
-  "crystal-shard": 4,
-  starberry: 12,
-  "wild-herb": 10,
-};
-
-export default function CookingStation({ onClose }: Props) {
-  const [selectedRecipeId, setSelectedRecipeId] = useState(recipes[0].id);
-  const [inventory, setInventory] = useState(initialInventory);
+export default function CookingStation({
+  onClose,
+  inventory,
+  xp,
+  coins,
+  unlockedRecipes,
+  completedTasks,
+  onCraft,
+}: Props) {
+  const [selectedRecipeId, setSelectedRecipeId] = useState(
+    recipes[0].id
+  );
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
-  const [xp, setXp] = useState(0);
-  const [coins, setCoins] = useState(100);
   const [brewing, setBrewing] = useState(false);
   const [result, setResult] = useState("");
 
@@ -59,19 +72,25 @@ export default function CookingStation({ onClose }: Props) {
     setSelectedIngredients((current) =>
       current.filter((_, i) => i !== index)
     );
+
     setResult("");
   }
 
   function selectRecipe(id: string) {
-    if (brewing) return;
+    if (brewing || !unlockedRecipes.includes(id)) return;
 
     setSelectedRecipeId(id);
     setSelectedIngredients([]);
     setResult("");
   }
 
-  function brew() {
+  async function brew() {
     if (brewing) return;
+
+    if (!unlockedRecipes.includes(selectedRecipe.id)) {
+      setResult("You haven't unlocked this recipe yet!");
+      return;
+    }
 
     const required: Record<string, number> = {};
     const selected: Record<string, number> = {};
@@ -102,23 +121,22 @@ export default function CookingStation({ onClose }: Props) {
     setBrewing(true);
     setResult("The cauldron is bubbling... ✨");
 
-    window.setTimeout(() => {
-      setInventory((current) => {
-        const updated = { ...current };
+    try {
+      await new Promise((resolve) => window.setTimeout(resolve, 1800));
 
-        selectedRecipe.ingredients.forEach((item) => {
-          updated[item.id] -= item.quantity;
-        });
+      await onCraft(selectedRecipe.id);
 
-        return updated;
-      });
-
-      setXp((current) => current + selectedRecipe.xp);
-      setCoins((current) => current + selectedRecipe.coins);
       setSelectedIngredients([]);
-      setBrewing(false);
       setResult(`${selectedRecipe.name} crafted successfully! ✨`);
-    }, 1800);
+    } catch (error) {
+      setResult(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while crafting."
+      );
+    } finally {
+      setBrewing(false);
+    }
   }
 
   return (
@@ -167,13 +185,14 @@ export default function CookingStation({ onClose }: Props) {
             recipes={recipes}
             selectedRecipe={selectedRecipeId}
             onSelect={selectRecipe}
+            unlockedRecipes={unlockedRecipes}
+            completedTasks={completedTasks}
           />
         </div>
 
         {/* CENTRE: COOKING AREA */}
         <div className="grid min-h-[680px] min-w-0 grid-rows-[minmax(0,1.45fr)_minmax(0,0.85fr)_54px] gap-3 lg:min-h-0">
 
-          {/* CAULDRON */}
           <div className="min-h-0 min-w-0">
             <Cauldron
               selectedIngredients={selectedIngredients}
@@ -184,18 +203,20 @@ export default function CookingStation({ onClose }: Props) {
             />
           </div>
 
-          {/* INGREDIENT SHELF */}
-          <div className="min-h-0 min-w-0 overflow-hidden">
+          <div className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden">
             <IngredientShelf
               inventory={inventory}
               onAdd={addIngredient}
             />
           </div>
 
-          {/* BREW BUTTON */}
           <button
             onClick={brew}
-            disabled={brewing || selectedIngredients.length === 0}
+            disabled={
+              brewing ||
+              selectedIngredients.length === 0 ||
+              !unlockedRecipes.includes(selectedRecipe.id)
+            }
             className="flex h-full w-full items-center justify-center rounded-xl border-2 border-amber-400 bg-gradient-to-r from-purple-800 via-fuchsia-800 to-purple-800 px-4 font-serif text-lg font-bold text-amber-100 shadow-[0_0_20px_rgba(200,120,255,0.25)] transition hover:shadow-[0_0_30px_rgba(255,190,100,0.4)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {brewing ? "✨ Brewing..." : "✧ Brew Potion ✧"}

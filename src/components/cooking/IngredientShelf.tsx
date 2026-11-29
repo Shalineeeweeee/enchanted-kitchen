@@ -10,12 +10,13 @@ type Props = {
 
 export default function IngredientShelf({ inventory, onAdd }: Props) {
   return (
-    <section className="rounded-2xl border border-amber-500/50 bg-[#39232e]/95 p-4 shadow-lg">
+    <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-amber-500/50 bg-[#39232e]/95 p-3 shadow-lg sm:p-4">
       <h3 className="mb-3 text-center font-serif text-lg font-bold text-amber-100">
         ✨ Your Ingredients
       </h3>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
         {ingredients.map((ingredient) => {
           const quantity = inventory[ingredient.id] ?? 0;
 
@@ -42,9 +43,10 @@ export default function IngredientShelf({ inventory, onAdd }: Props) {
             </button>
           );
         })}
+        </div>
       </div>
 
-      <p className="mt-3 text-center text-xs text-amber-100/50">
+      <p className="mt-3 shrink-0 text-center text-xs text-amber-100/50">
         Drag an ingredient into the cauldron or tap to add it.
       </p>
     </section>
