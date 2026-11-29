@@ -67,7 +67,7 @@ const firebaseAI = getAI(app, {
 });
 
 export const mochiModel = getGenerativeModel(firebaseAI, {
-  model: "gemini-4-hydrogen",
+  model: "gemini-3.8-flash",
   systemInstruction: `
 You are Mochi, a friendly magical cat companion in a cozy fantasy
 cooking and productivity game called The Enchanted Kitchen.

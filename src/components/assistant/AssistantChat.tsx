@@ -119,7 +119,11 @@ IMPORTANT RULES:
 - Map high priority to hard, medium to medium and low to easy.
 - Use null for unknown deadlines or durations.
 - Only include actionable tasks in the tasks array.
-- Do not duplicate tasks already discussed in the conversation.
+- Do not duplicate tasks already discussed in the conversation OR listed in SAVED PLAYER MEMORY.
+- Treat SAVED PLAYER MEMORY as the reliable source of truth for tasks and schedules already saved.
+- If asked what you created, completed, or planned previously, answer from SAVED PLAYER MEMORY. Never claim a task or schedule was saved unless the memory confirms it.
+- If a saved schedule exists for today, describe or refer to that schedule instead of creating a duplicate.
+- If the user asks to change an existing saved schedule, explain the proposed changes and return an updated plan only when enough information is available.
 - If the user is simply chatting, return an empty tasks array and plan null.
 - Keep the response JSON valid. Do not use markdown fences.
 `;
@@ -219,6 +223,81 @@ function getLocalDateKey() {
   const day = String(now.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
+}
+
+type ApiRecord = Record<string, unknown>;
+
+function isApiRecord(value: unknown): value is ApiRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function formatSavedTask(task: ApiRecord) {
+  const title = typeof task.title === "string" ? task.title : "Untitled task";
+  const description = typeof task.description === "string" ? task.description : "";
+  const difficulty = typeof task.difficulty === "string" ? task.difficulty : "unspecified";
+  const dueAt = typeof task.due_at === "string"
+    ? task.due_at
+    : typeof task.dueAt === "string"
+      ? task.dueAt
+      : "No deadline";
+  const completed = Boolean(task.completed_at || task.is_completed || task.completed);
+
+  return `- ${title} | ${completed ? "COMPLETED" : "ACTIVE"} | ${difficulty} | Due: ${dueAt}${description ? ` | ${description}` : ""}`;
+}
+
+async function fetchSavedPlayerMemory() {
+  const today = getLocalDateKey();
+  const [tasksResult, scheduleResult] = await Promise.allSettled([
+    fetch("/api/tasks", { cache: "no-store" }),
+    fetch(`/api/schedule?date=${encodeURIComponent(today)}`, { cache: "no-store" }),
+  ]);
+
+  const memorySections: string[] = [];
+
+  if (tasksResult.status === "fulfilled" && tasksResult.value.ok) {
+    const data: unknown = await tasksResult.value.json();
+    const tasks = isApiRecord(data) && Array.isArray(data.tasks)
+      ? data.tasks.filter(isApiRecord)
+      : [];
+    const activeTasks = tasks.filter(
+      (task) => !(task.completed_at || task.is_completed || task.completed)
+    );
+    const completedTasks = tasks.filter(
+      (task) => Boolean(task.completed_at || task.is_completed || task.completed)
+    ).slice(0, 10);
+
+    memorySections.push(
+      `SAVED TASKS (${activeTasks.length} active):\n${activeTasks.length ? activeTasks.map(formatSavedTask).join("\n") : "No active tasks."}`
+    );
+    memorySections.push(
+      `RECENTLY COMPLETED TASKS:\n${completedTasks.length ? completedTasks.map(formatSavedTask).join("\n") : "No completed tasks returned."}`
+    );
+  } else {
+    memorySections.push("SAVED TASKS: Currently unavailable; do not guess what tasks are saved.");
+  }
+
+  if (scheduleResult.status === "fulfilled" && scheduleResult.value.ok) {
+    const data: unknown = await scheduleResult.value.json();
+    const schedule = isApiRecord(data) && isApiRecord(data.schedule)
+      ? data.schedule
+      : null;
+
+    if (schedule) {
+      const blocks = Array.isArray(schedule.blocks) ? schedule.blocks : [];
+      memorySections.push(
+        `SAVED SCHEDULE FOR ${today}: ${String(schedule.title || "Daily plan")}\n${blocks.map((value) => {
+          if (!isApiRecord(value)) return "";
+          return `- ${String(value.start || "")}–${String(value.end || "")}: ${String(value.title || "Untitled block")} (${String(value.type || "task")})${value.description ? ` — ${String(value.description)}` : ""}`;
+        }).filter(Boolean).join("\n") || "No schedule blocks."}`
+      );
+    } else {
+      memorySections.push(`SAVED SCHEDULE FOR ${today}: No schedule has been saved yet.`);
+    }
+  } else {
+    memorySections.push("SAVED SCHEDULE: Currently unavailable; do not guess what was planned.");
+  }
+
+  return memorySections.join("\n\n");
 }
 
 function SchedulePreview({
@@ -339,6 +418,7 @@ export default function AssistantChat() {
       }
 
       const today = new Date();
+      const savedPlayerMemory = await fetchSavedPlayerMemory();
 
       const context = `
 ${MOCHI_PLANNER_PROMPT}
@@ -347,6 +427,11 @@ CURRENT CONTEXT:
 Today's date: ${today.toLocaleDateString()}
 Current local time: ${today.toLocaleTimeString()}
 Timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}
+
+SAVED PLAYER MEMORY (retrieved from the player's Supabase account immediately before this message):
+${savedPlayerMemory}
+
+Use the saved memory above when answering questions about existing tasks and today's saved schedule. Do not invent records that are absent from it. The memory may change after tasks or schedules are saved, so this latest retrieved version is authoritative.
 
 USER MESSAGE:
 ${prompt}
