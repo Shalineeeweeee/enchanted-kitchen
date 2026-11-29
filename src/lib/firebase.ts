@@ -1,15 +1,19 @@
 
 import { initializeApp, getApps, getApp } from "firebase/app";
+
 import {
   initializeAppCheck,
   ReCaptchaEnterpriseProvider,
+  getToken,
 } from "firebase/app-check";
+
 import {
   getAI,
   getGenerativeModel,
   GoogleAIBackend,
 } from "firebase/ai";
 
+// Firebase configuration
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY!,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN!,
@@ -17,9 +21,11 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID!,
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const app = getApps().length
+  ? getApp()
+  : initializeApp(firebaseConfig);
 
-// Initialize App Check only in the browser, exactly once.
+// App Check initialization
 if (typeof window !== "undefined") {
   // Enable debug tokens only during local development.
   if (process.env.NODE_ENV !== "production") {
@@ -36,9 +42,22 @@ if (typeof window !== "undefined") {
     throw new Error("Missing NEXT_PUBLIC_RECAPTCHA_SITE_KEY");
   }
 
-  initializeAppCheck(app, {
+  const appCheck = initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider(siteKey),
     isTokenAutoRefreshEnabled: true,
+  });
+
+  // Diagnostic: check whether App Check can generate a token.
+  // Never log the actual token.
+  getToken(appCheck)
+  .then((result) => {
+    console.log("App Check diagnostic:", {
+      tokenGenerated: Boolean(result.token),
+      tokenLength: result.token.length,
+    });
+  })
+  .catch((error) => {
+    console.error("App Check diagnostic failed:", error);
   });
 }
 
